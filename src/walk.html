@@ -7,7 +7,7 @@
  <div id="ctrlTip" role="status" hidden>请先松开 Ctrl，再用 <kbd>W + Shift</kbd> 前进下降。Ctrl + W 会关闭标签页。</div>
  <div id="sight"></div>
  <div class="guide"><span><kbd>W A S D</kbd> 移动</span><span id="aim">鼠标转向</span><span class="foot"><kbd>Shift</kbd> 跑</span><span class="foot"><kbd>空格</kbd> 跳</span><span class="air"><kbd>空格</kbd> 上升</span><span class="air"><kbd>Shift</kbd> 下降</span><span class="air"><kbd>E</kbd> 加速</span><span><kbd>H</kbd> 隐藏界面</span><span><kbd>Esc</kbd> 暂停</span></div>
- <div id="pad"><div></div></div><button id="jumpWalk">跳跃</button><button id="lowerFly">下降</button>
+ <div id="pad"><div></div></div><button id="boostBtn">加速</button><button id="jumpWalk">跳跃</button><button id="lowerFly">下降</button>
  <span id="touchTip">左侧移动　右侧滑动转向</span>
 </div>
 <section id="menu" aria-labelledby="menuTitle" hidden>
@@ -28,6 +28,7 @@
   </div>
   <button id="play"><span>开始探索</span><svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
   <div class="secondary"><button id="switchMode" title="F · 切换探索模式">飞行探索</button><button id="timeSwitch" aria-pressed="false" title="N 键切换昼夜">夜间模式</button><button id="resetWalk">回到起点</button></div>
+  <label class="treeChoice"><input type="checkbox" id="treeVisible" checked>显示西翼天台圣诞树</label>
   <p class="menuHint">移动鼠标转向　·　Esc 暂停　·　N 切换昼夜</p>
   <a class="repoLink" href="https://github.com/mokiron03/Modeling-at-ZhongShan-LongShan-High-School" target="_blank" rel="noopener noreferrer">开源仓库地址 ↗</a>
  </div>

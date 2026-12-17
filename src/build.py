@@ -279,7 +279,17 @@ def surround(x1,x2,y1,y2,z,h=.62,m='cream',skip=''):
         if sy not in skip:
             b(u,(y1+y2)/2,z,.18,y2-y1,h,m)
             b(u,(y1+y2)/2,z+h,.24,y2-y1+.04,.069,'rim')
+# Collect in world space so joins across rotated wings share one hip or valley.
+eaves=[]
 def skirt(a,c,v,z,side=-1,rise=.56):
+    if group.startswith('Academy'):
+        straight_skirt(a,c,v,z,side,rise)
+        return
+    p,q=xy(a,v),xy(c,v)
+    axis=int(abs(si)>.5)
+    eaves.append((axis,*sorted([p[axis],q[axis]]),p[1-axis],z,side*(co-si),rise,group))
+
+def straight_skirt(a,c,v,z,side=-1,rise=.56):
     w=c-a
     b((a+c)/2,v+.09*side,z-.14,w,.7,.19,'ivory')
     b((a+c)/2,v,z+.045,w,.25,rise-.015,'cream')
@@ -291,11 +301,65 @@ def skirt(a,c,v,z,side=-1,rise=.56):
     # A repeating tiled eave
     for j in range(ceil(w/.32)):
         profile(a+(j+.5)*w/ceil(w/.32),v,z+.032,shape,.048,'tile2',True)
-def side_skirt(x,y1,y2,z,side):
+
+def finish_eaves():
+    global group
+    joins={}
+    for i,(axis,a,c,v,z,sg,h,g) in enumerate(eaves):
+        for j,(other,l,r,u,t,ds,k,_) in enumerate(eaves[:i]):
+            if axis==other or abs(t-z)>.001:continue
+            for m,end in enumerate((a,c)):
+                for n,end2 in enumerate((l,r)):
+                    if abs(end-u)>.56 or abs(end2-v)>.56:continue
+                    convex=(2*m-1)*ds
+                    if convex!=(2*n-1)*sg:continue
+                    assert abs(h-k)<.001,(g,h,k)
+                    joins[i,m]=(u,ds)
+                    joins[j,n]=(v,sg)
+                    x,y=(v,u) if axis else (u,v)
+                    setup('Eave')
+                    group=g
+                    if convex>0:
+                        sx,sy=(sg,ds) if axis else (ds,sg)
+                        hip(x,y,z,sx,sy,h)
+                        b(x+.215*sx,y+.215*sy,z-.14,.43,.43,.153,'ivory')
+                        joins[i,m]=(u,0)
+                        joins[j,n]=(v,0)
+                        continue
+                    angle=degrees(atan2(ds,sg) if axis else atan2(sg,ds))
+                    add('extrude2d('+fmt([(.12,h+.06),(.86,.058),(.91,.161),(.13,h+.202)])+',-.057,.057)|rot(90,0,0)','tile2',x,y,z,a=angle)
+    print(len(joins)//2,'mitred roof corners')
+    for i,(axis,a,c,v,z,sg,h,g) in enumerate(eaves):
+        l,dl=joins.get((i,0),(a,0));r,dr=joins.get((i,1),(c,0))
+        setup('Eave',1,*((v,l) if axis else (l,v)),90*axis)
+        group=g
+        side=sg*(-1 if axis else 1)
+        w=r-l
+        if not dl and not dr:
+            straight_skirt(0,w,0,z,side,h)
+            continue
+        def section(t,depth):
+            # Parallel horizontal sections taper to the exact shared diagonal.
+            return [(dl*u,side*u) for u in (t,t-depth)]+[(w+dr*u,side*u) for u in (t-depth,t)] if side>0 else [(dl*u,side*u) for u in (t-depth,t)]+[(w+dr*u,side*u) for u in (t,t-depth)]
+        def band(base,top,t1,t2,depth,mat):
+            add('loft('+fmt([(base,section(t1,depth)),(top,section(t2,depth))])+')',mat,0,0,z)
+        band(-.14,.048,.59,.59,.84,'ivory')
+        band(.018,.12,.62,.62,.115,'tile2')
+        band(.048,h+.13,.59,.16,.105,'tile')
+        band(h+.055,h+.22,.218,.218,.2,'ridge')
+        b(w/2,0,z+.04,w,.24,h+.04,'cream')
+        start=max(dl*.61,0);end=w+min(dr*.61,0)
+        count=max(1,ceil((end-start)/.32))
+        shape=[(.159*side,h+.084),(.159*side,h+.164),(.594*side,.087),(.594*side,.022)]
+        if side<0:shape.reverse()
+        for j in range(count):
+            profile(start+(j+.5)*(end-start)/count,0,z,shape,.048,'tile2',True)
+
+def side_skirt(x,y1,y2,z,side,rise=.56):
     global ox,oy,co,si,ang
     old=ox,oy,co,si,ang
     ox,oy=xy(x,y1); co,si=-si,co;ang+=90
-    skirt(0,y2-y1,0,z,-side)
+    skirt(0,y2-y1,0,z,-side,rise)
     ox,oy,co,si,ang=old
 
 def stair(a,c,v,end,z,n,up,code,deck=False):
@@ -567,7 +631,7 @@ def main():
     setup('Main',6,roof=True);z=zf(5)
     b(0,36.47,z+H-.22,MC+.68,14.67,.22,'slab')
     for y,s in [(29.45,-1),(43.5,1)]:skirt(left-.55,right+.55,y,z+H,s,.76)
-    for x,s in [(left,-1),(right,1)]:side_skirt(x,28.95,44,z+H,s)
+    for x,s in [(left,-1),(right,1)]:side_skirt(x,28.95,44,z+H,s,.76)
     skirt(left,right,43.5,z,1,.7)
 def link_stair(n):
     # Align the tower face with the existing F4 window, not the adjacent gallery.
@@ -1104,6 +1168,7 @@ def site():
     for i in range(-10,7):b(6*i,-33,-.032,3.1,.14,.01,'line')
     for i in [-1,1]:b(i*6.44,-26.31,0,.095,4.87,.01,'line')
 def emit():
+    finish_eaves()
     lines=['# Longshan School V20  /  Z up, metres / generate: python src/build.py','units("m")']
     cache={}
     count=0
@@ -1135,7 +1200,7 @@ def package_viewer():
     if (S/'viewer.tpl').exists():
         labels=json.loads((S/'layout.json').read_text(encoding='utf8'))['labels']
         tpl=(S/'viewer.tpl').read_text(encoding='utf8')
-        for key,file in [('/*WALK_CSS*/','walk.css'),('<!--WALK_UI-->','walk.html'),('/*WALK_JS*/','walk.js'),('/*LIGHTING_JS*/','lighting.js')]:
+        for key,file in [('/*WALK_CSS*/','walk.css'),('<!--WALK_UI-->','walk.html'),('/*TREE_JS*/','christmas.js'),('/*WALK_JS*/','walk.js'),('/*LIGHTING_JS*/','lighting.js')]:
             tpl=tpl.replace(key,(S/file).read_text(encoding='utf8'))
         result=tpl.replace('/*THREE*/',(S/'package/build/three.min.js').read_text(encoding='utf8')).replace('GLB_DATA',base64.b64encode(Path('Longshan.glb').read_bytes()).decode()).replace('LABELS_DATA',json.dumps(labels,ensure_ascii=False))
         Path('Longshan.html').write_text(result,encoding='utf8')

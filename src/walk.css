@@ -11,13 +11,25 @@
 #sight{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #10292570,0 1px 6px #1726267a}
 .guide,#touchTip{left:50%;bottom:22px;transform:translateX(-50%);white-space:nowrap;background:#112b2edb;color:#f3fbfa;font-size:13px;padding:10px 15px;gap:16px;border:1px solid #ffffff2b}
 kbd{font:600 12px/1.5 system-ui;border:1px solid #ffffff57;border-radius:5px;background:#ffffff16;padding:2px 5px;margin-right:3px}
-#pad,#jumpWalk,#touchTip{display:none}
-#pad,#jumpWalk,#lowerFly{pointer-events:auto;touch-action:none;position:fixed;bottom:48px;left:32px;width:112px;height:112px;border-radius:50%;background:#16393959;border:2px solid #ffffff99;color:white}
-#pad div{background:#ffffffe6;width:46px;height:46px;border-radius:50%;margin:33px;box-shadow:0 2px 8px #14363655}
-#jumpWalk,#lowerFly{left:auto;right:32px;width:68px;height:68px;bottom:60px}
-@media(pointer:coarse){#pad,#jumpWalk,#touchTip{display:block}.guide{display:none}#touchTip{bottom:7px;font-size:11px;padding:4px 9px}}
+/* 触屏控件默认隐藏；由 body.touch 类或媒体查询显示（JS 检测优先，兼容安卓） */
+#pad,#jumpWalk,#boostBtn,#lowerFly,#touchTip{display:none}
+#pad,#jumpWalk,#boostBtn,#lowerFly{pointer-events:auto;touch-action:none;position:fixed;bottom:48px;left:32px;border-radius:50%;background:#1639398c;border:2px solid #ffffff99;color:white;align-items:center;justify-content:center;font:600 14px/1.2 system-ui;user-select:none}
+#pad{width:112px;height:112px}
+#pad div{background:#ffffffe6;width:46px;height:46px;border-radius:50%;box-shadow:0 2px 8px #14363655;flex:none}
+/* 右侧竖排：加速 / 跳跃或上升 / 下降 */
+#jumpWalk,#boostBtn,#lowerFly{left:auto;right:32px;width:66px;height:66px;letter-spacing:1px}
+#boostBtn{background:#5a3a1fc7;border-color:#ffd9a0;color:#ffe6bd}
+#jumpWalk{bottom:124px}
+#boostBtn{bottom:206px}
+#lowerFly{bottom:42px;background:#13395ec7;border-color:#bcd8ff;color:#dcecff}
+body.touch #pad,body.touch #jumpWalk,body.touch #boostBtn,body.touch #lowerFly,body.touch #touchTip{display:flex}
+
+body.touch .guide{display:none}
+body.touch #touchTip{bottom:7px;font-size:11px;padding:4px 9px}
+#pad.held,#jumpWalk.held,#boostBtn.held,#lowerFly.held{filter:brightness(1.4)}
+@media(pointer:coarse){#pad{display:flex}#jumpWalk,#boostBtn,#lowerFly,#touchTip{display:flex}.guide{display:none}#touchTip{bottom:7px;font-size:11px;padding:4px 9px}}
 @media(max-width:930px){.location{left:9px;top:9px;padding:6px}.location small{display:none}.location strong{font-size:13px}.location svg{width:26px;height:26px}.guide{font-size:11px;gap:8px;white-space:normal;flex-wrap:wrap;width:max-content;max-width:88%;justify-content:center}.guide kbd{font-size:10px}}
-@media(max-width:480px){.location{max-width:42%}.location strong{font-size:12px}.location svg{display:none}#pad{left:16px}#jumpWalk,#lowerFly{right:16px}}
+@media(max-width:480px){.location{max-width:42%}.location strong{font-size:12px}.location svg{display:none}#pad{left:16px}#jumpWalk,#boostBtn,#lowerFly{right:16px}}
 
 #menu[hidden],.inMenu #walkUI{display:none!important}
 #menu{position:fixed;inset:0;z-index:8;display:flex;align-items:center;overflow:auto;touch-action:pan-y;color:#fff;background:linear-gradient(90deg,rgba(7,29,34,.97),rgba(9,35,39,.91) 23%,rgba(9,35,39,.59) 40%,rgba(9,35,39,.04) 74%);font:15px/1.5 "Microsoft YaHei",sans-serif}
@@ -64,15 +76,27 @@ kbd{font:600 12px/1.5 system-ui;border:1px solid #ffffff57;border-radius:5px;bac
 .evening #info{color:#f0ede2}
 @media(max-width:600px){.evening #menu{background:linear-gradient(0deg,#050e24fc,#081528ed 40%,#091b351a)}}
 
-.hideHUD #walkUI,.flying .foot,body:not(.flying) .air,#lowerFly{display:none!important}
-@media(pointer:coarse){
- .flying #lowerFly{display:block!important;bottom:38px}
- .flying #jumpWalk{bottom:116px}
-}
-@media(max-height:410px) and (pointer:coarse){
- .flying #lowerFly{right:108px;bottom:60px}
- .flying #jumpWalk{bottom:60px}
-}
+.hideHUD #walkUI,.flying .foot,body:not(.flying) .air{display:none!important}
+/* 下降键仅在飞行时显示；body.touch 与媒体查询双保险 */
+body:not(.flying) #lowerFly{display:none!important}
+body.touch.flying #lowerFly{display:flex!important}
+@media(pointer:coarse){body.flying #lowerFly{display:flex!important}}
 .flying #place{font-variant-numeric:tabular-nums;min-width:108px}
-
+#menu,#walkUI,body.walking canvas{width:var(--vw,100%)!important;height:var(--vh,100%)!important}
+.treeChoice{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:12px;font-size:14px;cursor:pointer;min-height:32px}
+.treeChoice input{width:17px;height:17px;accent-color:#e6aa5a}
+.touch #walkUI{--edge:calc(18px + env(safe-area-inset-right));--bottom:calc(40px + env(safe-area-inset-bottom));--size:clamp(54px,16vmin,68px)}
+.touch #walkUI>*{position:absolute}
+.touch #jumpWalk,.touch #boostBtn,.touch #lowerFly{width:var(--size);height:var(--size);right:var(--edge);bottom:var(--bottom);padding:0}
+.touch #boostBtn{right:calc(var(--edge) + var(--size) + 12px)}
+.touch.flying #jumpWalk{bottom:calc(var(--bottom) + var(--size) + 10px)}
+.touch.flying #boostBtn{bottom:calc(var(--bottom) + var(--size)*.5)}
+.touch #pad{left:calc(18px + env(safe-area-inset-left));bottom:var(--bottom);width:clamp(90px,29vmin,116px);height:clamp(90px,29vmin,116px)}
+.touch #pad div{width:42%;height:42%;pointer-events:none}
+.touch #touchTip{bottom:calc(6px + env(safe-area-inset-bottom))}
+.touch #pauseWalk{right:var(--edge);top:calc(10px + env(safe-area-inset-top))}
+.touch .location{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}
+.touch #menu{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.touch .sheet{max-width:100%}
+@media(max-height:420px){.touch #walkUI{--bottom:calc(16px + env(safe-area-inset-bottom))}body.touch #touchTip,.touch .menuHint,.touch .ticks{display:none}.treeChoice{margin-top:4px}.touch #menu h1{font-size:24px}.touch .sheet{padding:6px 0}}
 #ctrlTip{position:fixed;top:20%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;padding:10px 16px;border-radius:12px;background:#382b1af2;color:#ffdfaa;font-size:14px;line-height:1.6;text-align:center;box-shadow:0 3px 18px #13383626}

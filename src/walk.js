@@ -154,14 +154,16 @@ const stops=[
  ['操场 · 面向体育馆',2,90,.035,0,8],['教学综合楼 · 天井',-41,156,0,10,24],
  ['体育馆 · 台前',2,131,.035,0,17],['西侧饭堂',-67,102.5,.01,-90,13],
  ['聚龙亭与龍山人',42,49,0,0,9],['主楼后路',0,49,0,0,0],
- ['主楼一楼 · 操场通道',-25.26,33.15,.96,0,0],['教学综合楼 · 架空层',-39,138,0,0,3]
+ ['主楼一楼 · 操场通道',-25.26,33.15,.96,0,0],['教学综合楼 · 架空层',-39,138,0,0,3],
+ ['西翼天台 · 圣诞树',-27.25,17,11.76,0,15]
 ];
 // Camera positions use the existing Three.js bookmark coordinates.
 // Flight is independent of the grounded player and of the building colliders.
 const flightStops=[
  ['校园上空',[-37,2,-49],[49,107,79]],
  ...Object.entries(views).filter(([key,v])=>v[3]&&!['rooms','inside','side13','campus'].includes(key))
-   .map(([,v])=>v)
+   .map(([,v])=>v),
+ ['西翼天台 · 圣诞树',[-27.25,16,-26.67],[-21,17.5,-16]]
 ];
 function airStart([,target,eye]){
  const [x,height,z]=eye,dx=target[0]-x,dy=z-target[2];
@@ -174,7 +176,11 @@ const world=walkWorld(),walkCam=new T.PerspectiveCamera(68,1,.045,800);
 const keys=new Set(),stick={x:0,y:0};
 let player,walkActive=false,lastStop=0,frame=0,prevTime=0,dirty=true,look=null,thumb=null,locked=false;
 let playing=false,started=false,lastMouse=null,requesting=false;
-const touchMode=matchMedia('(pointer:coarse)');
+// 可靠地检测触屏设备：部分安卓浏览器对 (pointer:coarse) 支持不一致，
+// 结合 ontouchstart / maxTouchPoints 判断，并给 body 加 .touch 类驱动 UI 显隐。
+const isTouchDevice=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window)||navigator.maxTouchPoints>0;
+const touchMode={matches:isTouchDevice};
+if(isTouchDevice)document.body.classList.add('touch');
 const menu=$('#menu'),slider=$('#sensitivity'),spot=$('#spot');
 let sensitivity=1;
 function setGain(v){
@@ -205,7 +211,7 @@ function updateView(){
  sky.position.copy(walkCam.position);
  renderer.render(scene,walkCam);dirty=false;
  clearTimeout(refine);
- refine=setTimeout(()=>{if(walkActive&&!dirty&&!keys.size&&!thumb&&!matchMedia('(pointer:coarse)').matches)draw(walkCam)},280);
+ refine=setTimeout(()=>{if(walkActive&&!dirty&&!keys.size&&!thumb&&!isTouchDevice)draw(walkCam)},280);
  const n=clampWalk(Math.round((p.h-.96)/3.6)+1,1,7);
  const level=n===7?'屋顶':n+'F',a=p.x,b=p.y;
  let here='校园外围';
@@ -234,10 +240,11 @@ function updateView(){
  $('#bearing').setAttribute('transform','rotate('+(-p.yaw/rad)+' 20 20)');
 }
 function fitWalk(){
- walkCam.aspect=innerWidth/innerHeight;walkCam.fov=walkCam.aspect<1?79:68;
+ const w=window.visualViewport?.width||innerWidth,h=window.visualViewport?.height||innerHeight;
+ walkCam.aspect=w/h;walkCam.fov=walkCam.aspect<1?79:68;
  walkCam.clearViewOffset();
  if(!started&&innerWidth>600)walkCam.setViewOffset(innerWidth,innerHeight,-innerWidth*.175,0,innerWidth,innerHeight);
- walkCam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);dirty=true;
+ walkCam.updateProjectionMatrix();renderer.setSize(w,h);dirty=true;
 }
 function release(){
  $('#ctrlTip').hidden=true;
@@ -289,6 +296,7 @@ function switchMode(event){
  $('#modeName').textContent=flying?'飞行探索':'第一人称';
  $('#switchMode').textContent=flying?'步行探索':'飞行探索';
  $('#jumpWalk').textContent=flying?'上升':'跳跃';
+ $('#boostBtn').textContent=flying?'加速':'跑步';
  fillStops();
  const saved=savedModes[Number(flying)];
  if(saved){player=saved.player;lastStop=saved.lastStop}
@@ -368,7 +376,7 @@ function play(e){
  release();playing=true;started=true;menu.hidden=true;document.body.classList.remove('inMenu');
  cv.focus({preventScroll:true});
  $('#aim').textContent='鼠标转向 · 数字键换位置';
- if(!touch)lock();
+ if(touch)document.body.classList.add('touch');else lock();
  fitWalk();frame=requestAnimationFrame(tick);
 }
 document.addEventListener('pointerlockchange',()=>{
@@ -438,29 +446,58 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)sh
 const pad=$('#pad');
 function movePad(e){
  if(e.pointerId!==thumb)return;
- const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,d=Math.max(35,Math.hypot(x,y));
- stick.x=x/d;stick.y=y/d;$('#pad div').style.transform='translate('+35*stick.x+'px,'+35*stick.y+'px)'
+ const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,radius=b.width*.29,d=Math.max(radius,Math.hypot(x,y));
+ stick.x=x/d;stick.y=y/d;$('#pad div').style.transform='translate('+radius*stick.x+'px,'+radius*stick.y+'px)'
 }
 pad.onpointerdown=e=>{thumb=e.pointerId;pad.setPointerCapture(thumb);movePad(e)};
-pad.onpointermove=movePad;pad.onpointerup=pad.onpointercancel=()=>{thumb=null;stick.x=stick.y=0;$('#pad div').style.transform=''};
-for(const [button,code] of [[$('#jumpWalk'),'Space'],[$('#lowerFly'),'ShiftLeft']]){
+pad.onpointermove=movePad;pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId!==thumb)return;thumb=null;stick.x=stick.y=0;$('#pad div').style.transform=''};
+// 右侧三键：加速（飞行=E / 步行=Shift 跑）、跳跃或上升（Space）、下降（飞行专用）。
+// 按住期间维持对应键位，松开/取消时清除，避免模式切换后按错键。
+function bindHold(button,codeOf){
+ let code=null;
  button.onpointerdown=e=>{
-   if(!flying){jump();return}
-   e.preventDefault();button.setPointerCapture(e.pointerId);keys.add(code);
+   e.preventDefault();button.setPointerCapture(e.pointerId);
+   code=codeOf();if(code)keys.add(code);
+   button.classList.add('held');
  };
- button.onlostpointercapture=button.onpointercancel=button.onpointerup=()=>keys.delete(code);
+ const up=()=>{if(code){keys.delete(code);code=null}button.classList.remove('held')};
+ button.onlostpointercapture=button.onpointercancel=button.onpointerup=up;
 }
+bindHold($('#boostBtn'),()=>flying?'KeyE':'ShiftLeft');
+bindHold($('#lowerFly'),()=>'ShiftLeft');
+// 跳跃键：步行时是一次性动作；飞行时按住持续上升。
+const jumpBtn=$('#jumpWalk');
+jumpBtn.onpointerdown=e=>{
+  e.preventDefault();jumpBtn.setPointerCapture(e.pointerId);jumpBtn.classList.add('held');
+  if(!flying){if(playing)jump();return}
+  keys.add('Space');
+};
+const jumpUp=()=>{keys.delete('Space');jumpBtn.classList.remove('held')};
+jumpBtn.onlostpointercapture=jumpBtn.onpointercancel=jumpBtn.onpointerup=jumpUp;
 fillStops();
 spot.onchange=()=>{
  if(!started){teleport(Number(spot.value));updateView()}
+};
+$('#treeVisible').onchange=e=>{
+ roofTree.visible=e.target.checked;
+ renderer.shadowMap.needsUpdate=true;
+ updateView();
 };
 $('#timeSwitch').onclick=()=>setNight(!night);
 $('#play').onclick=play;$('#pauseWalk').onclick=showMenu;
 $('#pauseWalk').onpointerdown=e=>{if(e.pointerType==='touch'){e.preventDefault();showMenu()}};
 $('#switchMode').onclick=switchMode;$('#resetWalk').onclick=()=>{teleport(lastStop);updateView();showMenu()};
 
-window.onresize=()=>{
+function resizeViewport(){
+ const v=window.visualViewport;
+ if(v){
+   document.documentElement.style.setProperty('--vw',v.width+'px');
+   document.documentElement.style.setProperty('--vh',v.height+'px');
+ }
  if(!walkActive){resize();return}
  fitWalk();if(!playing)updateView()
 };
+window.onresize=resizeViewport;
+window.visualViewport?.addEventListener('resize',resizeViewport);
 enter();
+resizeViewport();

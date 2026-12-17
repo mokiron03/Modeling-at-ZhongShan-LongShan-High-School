@@ -141,7 +141,7 @@ def side(e,g,x,y,z,w,a,kind,spacing=4.15,solid=True):
         edge(e,g,m,x,y,z,a)
     if solid:e.block(x,y,z,w if abs(cos(a))>.5 else .28,.28 if abs(cos(a))>.5 else w,H)
 
-def roof(e,group,x,y,z,w,d,orange=True,hole=None):
+def roof(e,group,x,y,z,w,d,orange=True,hole=None,outline=None):
     s=Shape();b=s.box
     if hole:
         u,v=hole
@@ -150,18 +150,32 @@ def roof(e,group,x,y,z,w,d,orange=True,hole=None):
             b(k*(w+u)/4,0,-.19,(w-u)/2,v,.19,'a59f98')
             b(k*u/2,0,0,.22,v,.71,white);b(0,k*v/2,0,u,.22,.71,white)
     else:b(0,0,-.19,w,d,.19,'a59f98')
-    for j,(L,D) in enumerate([(w,d),(d,w)]):
-        t=Shape()
-        for k in [-1,1]:
-            t.box(0,k*(D/2-.12),0,L,.26,.56,shadow)
-            if not orange:continue
-            t.box(0,k*(D/2+.21),-.15,L+1.4,.99,.21,ivory)
-            quad(t,(-L/2-.7,k*(D/2+.70),.06),(L/2+.7,k*(D/2+.70),.06),(L/2-.7,k*(D/2-.70),.83),(-L/2+.7,k*(D/2-.70),.83),tile)
-            t.box(0,k*(D/2-.7),0,L-1.4,.14,.88,ridge)
-            for u in range(ceil((L-1.4)/.34)+1):
-                v=(L-1.4)*(u/ceil((L-1.4)/.34)-.5)
-                t.tube((v,k*(D/2+.70),.065),(v,k*(D/2-.7),.85),.052,.052,'ee9948',5)
-        edge(e,group,e.mesh('檐口',t),x,y,z,j*pi/2)
+    if outline is None:
+        outline=[(-w/2,-d/2),(w/2,-d/2),(w/2,d/2),(-w/2,d/2)]
+    # Offset both rings from the same outline, including the re-entrant corner.
+    def normal(a,b):
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        return dy/hypot(dx,dy),-dx/hypot(dx,dy)
+    normals=[normal(p,outline[(i+1)%len(outline)]) for i,p in enumerate(outline)]
+    def point(i,r,h):
+        j=i%len(outline)
+        return tuple(outline[j][k]+r*(normals[j-1][k]+normals[j][k]) for k in (0,1))+(h,)
+    for i in range(len(outline)):
+        def strip(r1,h1,r2,h2,col):
+            quad(s,point(i,r1,h1),point(i+1,r1,h1),point(i+1,r2,h2),point(i,r2,h2),col)
+        if not orange:
+            strip(0,0,0,.56,shadow);strip(0,.56,-.25,.56,white);strip(-.25,.56,-.25,0,shadow)
+            continue
+        strip(.7,-.15,.7,.06,ivory);strip(-.2,-.15,.7,-.15,ivory)
+        strip(.7,.06,-.7,.83,tile);strip(-.7,.83,-.7,0,ivory)
+        s.tube(point(i,.72,.08),point(i,-.7,.87),.094,.084,'f9ae59',8)
+        s.tube(point(i,-.7,.84),point(i+1,-.7,.84),.08,.08,ridge,8)
+        a,b=point(i,.70,.065),point(i+1,.70,.065)
+        c,dest=point(i,-.70,.85),point(i+1,-.70,.85)
+        count=ceil(hypot(a[0]-b[0],a[1]-b[1])/.34)
+        for j in range(1,count):
+            def mix(p,q):return tuple(u+(v-u)*j/count for u,v in zip(p,q))
+            s.tube(mix(a,b),mix(c,dest),.05,.05,'ee9948',5)
     edge(e,group,e.mesh('屋面',s),x,y,z)
 
 PILOTIS=2*H
@@ -197,6 +211,45 @@ def open_storey(e):
         for x in (-58,-51,-39,-27,-20):lights.box(x,y,PILOTIS-.31,1.3,.17,.085,white)
     e.put(e.mesh('架空层灯带',lights,'RoomLight'),group=g)
 
+def promenade(e,length,n,dorm=False):
+    """Local south-facing open bays, with the door wall behind the parapet."""
+    s=Shape();b=s.box
+    pitch=length/n
+    depth=1.72 if dorm else 2.6
+    b(0,depth/2,-.2,length,depth+.28,.2,ivory)
+    b(0,0,-.18,length,.32,.135,rose if dorm else white)
+    for i in range(n):
+        x=(i+.5)*pitch-length/2
+        if dorm:
+            b(x,0,0,pitch,.19,1.05,'ece8e3')
+            b(x,0,1.04,pitch,.31,.105,'d98b63')
+            b(x-pitch/2+.09,-.1,.13,.24,.18,.94,ivory)
+            b(x-pitch/2+.09,-.2,.56,.055,.035,.4,shadow)
+        else:
+            panel(s,x,0,-.08,pitch,1.24)
+        # Recessed doors, transoms and mullioned windows.
+        b(x,depth,0,pitch,.2,H,ivory)
+        door=x-pitch/2+.76
+        b(door,depth-.14,0,1.06,.1,2.82,ink)
+        b(door,depth-.2,.05,.9,.04,2.22,'637979')
+        b(door,depth-.23,1.18,.68,.035,.9,'98b0b0')
+        b(door+.3,depth-.26,.93,.06,.06,.17,white)
+        b(door,depth-.21,2.33,1,.06,.055,white)
+        w=pitch-1.94
+        b(x+.64,depth-.14,.93,w,.105,1.89,'486367')
+        for j in range(4):
+            b(x+.64+w*(j/3-.5),depth-.22,.93,.055,.09,1.89,white)
+        for z in [.91,2.32,2.8]:
+            b(x+.64,depth-.22,z,w+.09,.09,.06,white)
+        b(x,.5*depth,H-.41,.21,depth,.21,ivory)
+    for i in range(n+1):
+        x=(i-n/2)*pitch
+        if i in (0,n):
+            b(x,depth/2,0,.25,depth+.23,H,ivory)
+        elif dorm or i%2==0:
+            b(x,.13,0,.24,.28,H,white)
+    return e.mesh('宿舍阳台' if dorm else '广场外廊',s,'Ceramic18')
+
 def school(e):
     # Four open galleries with continuous corner slabs. No guessed internal stairs.
     s=Shape();lamps=Shape()
@@ -230,6 +283,7 @@ def school(e):
             s.box(x,0,0,.86,.23,2.59,'30484a')
             s.box(x,-.119,1.12,.71,.018,1.32,'729493')
             s.box(x+.3,-.14,.92,.047,.05,.24,white)
+    front=promenade(e,42.9,8)
     open_storey(e)
     top=PILOTIS+6*H
     doors=e.mesh('内廊门',s)
@@ -246,7 +300,11 @@ def school(e):
         for x,y,w,a,k in [(-61.88,162,52,-pi/2,'plain'),(-16.12,170.5,69,pi/2,'plain'),
                          (-46,187.87,32,pi,'plain'),(-29.87,196.5,17,-pi/2,'small'),(-23,204.86,14,pi,'plain')]:
             side(e,g,x,y,z,w,a,k)
-        side(e,g,-40.55,136.12,z,42.9,0,'pink',4.77)
+        edge(e,g,front,-40.55,136.12,z)
+        e.block(-40.55,136.12,z,42.9,.21,1.2)
+        e.block(-40.55,138.72,z,42.9,.25,H)
+        e.block(-40.55,137.42,z-.2,42.9,2.8,.2)
+        e.block(-19.1,137.42,z,.25,2.8,H)
         for k in range(4):
             a=k*pi/2;u=-sin(a);v=cos(a)
             x=-39+9*u;y=162+9*v
@@ -271,8 +329,8 @@ def school(e):
     for x,t in [(-43.5,'情怀·胸怀家国 尊师爱校 志存高远 勇于担当'),(-34.5,'风度·衣着整洁 语言文雅 仪表阳光 举止文明')]:
         sign(e,'Teaching/F7',t,x,170.65,PILOTIS-2.36,.89,20.34,'ffe19a','b42837',True,font='simhei')
     g='Teaching/Roof7'
-    roof(e,g,-39,162,top,46,52,hole=(18,18))
-    roof(e,g,-23,196.5,top,14,17)
+    roof(e,g,-39,162,top,46,52,hole=(18,18),outline=[(-23,-26),(23,-26),(23,43),(9,43),(9,26),(-23,26)])
+    roof(e,g,-23,196.5,top,14,17,outline=[])
     for x,y in [(-56,141),(-21,181),(-21,199)]:
         s=Shape();s.box(x,y,top,5,4,2.38,ivory);s.box(x,y-2.02,top,1.3,.1,2.07,ink)
         edge(e,g,e.mesh('出屋面小间',s),0,0,0);roof(e,g,x,y,top+2.38,5.1,4.1)
@@ -280,13 +338,28 @@ def school(e):
 def residence(e):
     for idx,(x,y,w,d,u,v,floors) in enumerate([(-86,151,38,66,10,31,7),(-88,68.5,32,37,13,7,6),(-91,38,27,17,0,0,5)]):
         name='Residence'+str(idx+1)
+        if idx==0:
+            balconies=[promenade(e,w-2.04,10,True),promenade(e,d-2.04,17,True)]
         for f in range(floors):
             z=f*H;g=name+'/F'+str(f+1)
             for k in range(4):
                 a=pi*k/2;dx=sin(a);dy=-cos(a);L,D=(w,d) if k%2==0 else (d,w)
                 A,B=(u,v) if k%2==0 else (v,u)
                 offset=D/2-(2.8 if f==0 and k==1 else .14)
-                side(e,g,x+dx*offset,y+dy*offset,z,L,a,'small' if k%2==0 else 'plain',3.8)
+                if idx==0 and f>0 and k in (0,1):
+                    # Stop both runs at a solid shared corner.
+                    trim=1.02
+                    px=x+dx*offset+(-trim if k==0 else 0)
+                    py=y+dy*offset+(trim if k==1 else 0)
+                    edge(e,g,balconies[k],px,py,z,a)
+                    e.block(px,py,z,L-2*trim if k==0 else .25,.25 if k==0 else L-2*trim,1.15)
+                    e.block(px-dx*1.72,py-dy*1.72,z,L-2*trim if k==0 else .24,.24 if k==0 else L-2*trim,H)
+                    if k==0:
+                        corner=Shape();corner.box(x+w/2-1.03,y-d/2+1.03,0,2.06,2.06,H,ivory)
+                        edge(e,g,e.mesh('阳台端墙',corner),0,0,z)
+                        e.block(x+w/2-1.03,y-d/2+1.03,z,2.06,2.06,H)
+                else:
+                    side(e,g,x+dx*offset,y+dy*offset,z,L,a,'small' if k%2==0 else 'plain',3.8)
                 if u:side(e,g,x+dx*B/2,y+dy*B/2,z,A,a+pi,'inner')
             if f==0:
                 s=Shape()

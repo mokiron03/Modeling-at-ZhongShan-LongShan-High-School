@@ -1,7 +1,8 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>龙山中学 · 全校漫游 V20</title>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>龙山中学 · 全校漫游 V20</title>
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;color:#183e41;background:#e5ecee;font:14px/1.5 "Microsoft YaHei",sans-serif}
-canvas{position:absolute;inset:0;touch-action:none}
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+canvas{position:fixed;width:100%!important;height:100%!important;inset:0;touch-action:none}
 button{white-space:nowrap;border:0;font:inherit;color:inherit;background:transparent;padding:9px 9px;border-radius:10px;cursor:pointer}button:hover{background:#dcebe7}button.on{background:#124e4c;color:white}
 #labs{position:absolute;inset:0;pointer-events:none;overflow:hidden}#labs span{position:absolute;transform:translate(-50%,-50%);padding:2px 6px;border-radius:5px;white-space:nowrap;background:#153e40e8;color:white;font-size:clamp(10px,1vw,15px);border:1px solid #ffffff99}#labs .stair{background:#92491c;padding:2px 4px}#labs .wc{background:#305579;padding:1px 2px;font-size:12px}#labs .roof{background:#916f29}#labs .hall{color:#174851;background:#e4f2f4d9;font-weight:600}#labs .office{background:#155856de;padding:3px 6px;font-size:clamp(9px,1.1vw,15px)}#info:not(:empty){background:#ffffffda;border-radius:8px;padding:4px 9px}
 #labs.aerial span{padding:4px 9px;font-size:clamp(11px,1.35vw,22px);font-weight:600;box-shadow:0 2px 7px #1a292737}
@@ -271,6 +272,7 @@ const cv=renderer.domElement;
 cv.oncontextmenu=e=>e.preventDefault();
 window.preview=(key,n=0,names=false)=>{if(walkActive)leave();document.body.classList.add('noui');preset(key);if(!['side13','inside','terrace','rooms','suites'].includes(key)){cut=n;showNames=names;}levels();return tri};
 /*LIGHTING_JS*/
+/*TREE_JS*/
 /*WALK_JS*/
 Promise.all(imagesReady).then(()=>{if(walkActive)updateView();else render();window.ready=true});
 </script></body></html>
