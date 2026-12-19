@@ -1,0 +1,11 @@
+# Generated at build time from the repository root Longshan.html / Longshan.glb
+app/src/main/assets/
+
+# APK output and intermediates
+build/
+*.idsig
+*.apk
+
+# Local Android tooling
+.idea/
+local.properties
