@@ -16,6 +16,12 @@
 
 ![夜间的操场和体育馆](views/flight-night.png)
 
+## Android 手机版
+
+`android/` 里是 Android 封装工程，交给 GitHub Actions 自动构建 APK。推送到 GitHub 后，在 **Actions** 页面运行 **Build Android APK**，完成后下载 **Longshan-Campus-APK** artifact 即可安装。需要本地构建时运行 `bash android/build.sh`，环境要求和说明见 [android/README.md](android/README.md)。
+
+Android 版离线运行、不申请任何权限，固定横屏，保留网页版的触屏控制、步行/飞行和昼夜切换。
+
 ## 一起完善校园
 
 `Longshan.glb` 是三维模型，`src/` 里有建模脚本、素材和漫游代码。欢迎大家在这个项目的基础上继续优化，补上地形、完善其他楼栋的内部空间，或根据记忆和照片修正细节。也欢迎通过 Issue 或 Pull Request 分享改进。

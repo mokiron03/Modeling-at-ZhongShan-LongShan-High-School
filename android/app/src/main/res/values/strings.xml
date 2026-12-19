@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">龙山中学漫游</string>
+    <string name="exit_hint">再按一次退出</string>
+    <string name="link_error">没有可以打开链接的应用</string>
+</resources>
